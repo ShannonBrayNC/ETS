@@ -106,7 +106,7 @@
       "task_order": 1,
       "priority": 0,
       "title": "Freeze dissertation evidence candidate baseline",
-      "status": "ready",
+      "status": "completed",
       "automation_eligible": true,
       "approval_required": false,
       "dependencies": [],
@@ -116,7 +116,11 @@
       "acceptance_criteria": ["Exact commit, branch, workflow context, runtime/tool inventory, and evidence scope are recorded.", "Unknown values are marked unknown rather than guessed."],
       "validation": ["python scripts/dissertation_queue.py validate", "Manual SHA and source-link review"],
       "claim_risk": "high",
-      "completion_evidence": []
+      "completion_evidence": [
+        "docs/research/dissertation-evidence-baseline.json",
+        "docs/research/DISSERTATION_EVIDENCE_BASELINE.md",
+        "https://github.com/ShannonBrayNC/ETS/actions/runs/44964502964/job/137030379826"
+      ]
     },
     {
       "id": "D1-002",
