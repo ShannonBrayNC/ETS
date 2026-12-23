@@ -71,8 +71,26 @@ jobs:
               ;;
             *) exit 2 ;;
           esac
-          printf 'Suite `%s` tested commit `%s`.\n' "$SUITE" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
-          python -m pytest -q --junitxml="test-results/$SUITE.xml" "${tests[@]}"
+          report="test-results/$SUITE.xml"
+          python -m pytest -q -o junit_family=xunit1 --junitxml="$report" "${tests[@]}"
+
+          # The xunit1 file attribute lets us verify each selected module actually ran.
+          python - "$report" "${tests[@]}" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+
+          cases = ET.parse(sys.argv[1]).findall(".//testcase")
+          passed = [c for c in cases if not any(
+              c.find(tag) is not None for tag in ("skipped", "failure", "error")
+          )]
+          missing = set(sys.argv[2:]) - {c.get("file") for c in passed}
+          if missing:
+              sys.exit("No passing tests in: " + ", ".join(sorted(missing)))
+          print(f"Snapshot {os.environ['SUITE']} on `{os.environ['GITHUB_SHA']}` "
+                f"({os.environ['GITHUB_EVENT_NAME']}, attempt {os.environ['GITHUB_RUN_ATTEMPT']}) "
+                f"passed {len(passed)} of {len(cases)} cases across {len(sys.argv) - 2} modules.")
+          PY
 
       - name: Retain test report
         if: always()
@@ -80,5 +98,5 @@ jobs:
         with:
           name: ets-snapshot-${{ matrix.suite }}
           path: test-results/${{ matrix.suite }}.xml
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
