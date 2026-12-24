@@ -88,11 +88,18 @@ class LocalAPIKeyAuthPolicy(AuthPolicy):
 class ProductionJWTAuthPolicy(AuthPolicy):
     """Fail-closed HS256 JWT bearer auth for production-like deployments."""
 
-    def __init__(self, secret: str, issuer: str | None = None) -> None:
+    def __init__(
+        self,
+        secret: str,
+        issuer: str | None = None,
+        *,
+        audience: str | None = None,
+    ) -> None:
         if len(secret) < 32:
             raise RuntimeError("ETS_AUTH_HS256_SECRET must be at least 32 characters")
         self._secret = secret.encode("utf-8")
         self._issuer = issuer
+        self._audience = audience
 
     def authenticate(self, request: Request) -> AuthContext:
         _reject_production_scope_headers(request)
@@ -120,15 +127,7 @@ class ProductionJWTAuthPolicy(AuthPolicy):
             raise AuthError("unsupported bearer token header")
 
         claims = _decode_json_object(parts[1], "bearer token claims")
-        now = int(time.time())
-        exp = claims.get("exp")
-        if not isinstance(exp, int) or exp <= now:
-            raise AuthError("bearer token expired")
-        nbf = claims.get("nbf")
-        if isinstance(nbf, int) and nbf > now:
-            raise AuthError("bearer token not yet valid")
-        if self._issuer is not None and claims.get("iss") != self._issuer:
-            raise AuthError("bearer token issuer mismatch")
+        _validate_registered_claims(claims, issuer=self._issuer, audience=self._audience)
         return claims
 
 
