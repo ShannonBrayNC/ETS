@@ -2,7 +2,10 @@
 
 ## Local Setup
 
-Use Python 3.12 or newer.
+Use Python 3.12 or newer. Run the setup command from the repository root.
+
+Declare ETS Python runtime dependencies and extras in [pyproject.toml](pyproject.toml).
+Use the development extra for local API and test dependencies.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
