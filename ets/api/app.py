@@ -82,6 +82,7 @@ from ets.version import __version__
 
 DEFAULT_LOG_ID = "ets-local-dev"
 MAX_EVENT_BODY_BYTES = 256 * 1024
+MAX_ARTIFACT_BODY_BYTES = 16 * 1024 * 1024
 
 
 class EventAppendResponse(BaseModel):
@@ -600,7 +601,10 @@ def create_app(
     async def register_artifact(request: Request) -> ArtifactReceiptResponse:
         context = _authorize(request, request_auth_policy, "evidence.create")
         scope = _scope_from_request(request, context)
-        payload = _validate_json_body(ArtifactRegistrationRequest, await request.body())
+        payload = _validate_json_body(
+            ArtifactRegistrationRequest,
+            await _read_artifact_body(request),
+        )
         if payload.artifact_id in app.state.artifact_records:
             raise DuplicateEventError(f"artifact_id already exists: {payload.artifact_id}")
         artifact_bytes = decode_artifact_base64(payload.artifact_base64)
@@ -686,7 +690,7 @@ def create_app(
 
         payload = _validate_json_body(
             ArtifactVerificationRequest,
-            await request.body(),
+            await _read_artifact_body(request),
         )
 
         record = _get_scoped_artifact_record(
@@ -1252,7 +1256,21 @@ def _anchor_notes(target: AnchorTarget, signing_mode: str) -> tuple[str, ...]:
     return (target_note, signing_note)
 
 
-def _validate_json_body[ModelT: BaseModel](model_type: type[ModelT], body: bytes) -> ModelT:
+async def _read_artifact_body(request: Request) -> bytearray:
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > MAX_ARTIFACT_BODY_BYTES:
+            raise RequestTooLargeError(
+                f"artifact JSON body exceeds {MAX_ARTIFACT_BODY_BYTES} bytes"
+            )
+        body.extend(chunk)
+    return body
+
+
+def _validate_json_body[ModelT: BaseModel](
+    model_type: type[ModelT],
+    body: bytes | bytearray,
+) -> ModelT:
     try:
         return model_type.model_validate_json(body)
     except ValidationError as exc:
