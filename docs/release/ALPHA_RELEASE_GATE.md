@@ -34,7 +34,8 @@ The alpha release is blocked unless every required gate below passes.
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m mypy
 .\.venv\Scripts\python.exe -m pytest
-.\.venv\Scripts\ets-verify.exe --version\npython scripts/verify_sdk_release_matrix.py
+.\.venv\Scripts\ets-verify.exe --version
+python scripts/verify_sdk_release_matrix.py
 ```
 
 ## Alpha Boundary

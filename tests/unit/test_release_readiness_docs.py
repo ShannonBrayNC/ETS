@@ -87,6 +87,14 @@ def test_alpha_gate_lists_release_artifacts_on_separate_required_rows() -> None:
         assert f"| `{path}` | Yes |" in rows
 
 
+def test_alpha_gate_lists_verifier_and_sdk_checks_on_separate_lines() -> None:
+    text = read("docs/release/ALPHA_RELEASE_GATE.md")
+    _, _, validation = text.partition("## Required Validation Commands\n")
+    commands = validation.partition("\n## ")[0].splitlines()
+    assert r".\.venv\Scripts\ets-verify.exe --version" in commands
+    assert "python scripts/verify_sdk_release_matrix.py" in commands
+
+
 def test_alpha_gate_blocks_overclaims() -> None:
     text = read("docs/release/ALPHA_RELEASE_GATE.md")
     blocked_terms = [
