@@ -344,7 +344,7 @@ async function requestJson(url, options = {}) {
     Accept: 'application/json',
     'X-ETS-UI-Request': '1',
     ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-    ...(options.headers ?? {}),
+    ...options.headers,
   }
   const response = await fetch(url, { ...options, headers, credentials: 'same-origin' })
   const text = await response.text()
