@@ -29,6 +29,21 @@ time, result, and exact retained evidence digest. Correction comparisons also
 require guest-side telemetry for both runtimes; reporting comparisons require
 retained report evidence.
 
+Before comparing semantics, both observations must demonstrate the required
+outcome for their scenario:
+
+| Scenario | Required outcome |
+| --- | --- |
+| Initial application | `applied` |
+| Recurring drift | `drift_detected` |
+| Correction | `corrected` |
+| Errors | `error` |
+| Reporting | `reported` |
+
+For example, two `compliant` observations leave the correction scenario
+inconclusive. A difference review applies only after both observations
+demonstrate the required outcome.
+
 Only one writer may be active during an observation. A wrong or concurrent
 writer is a failure, not an accepted platform difference. This prevents the
 comparison harness from manufacturing drift or correction by allowing the old
@@ -43,7 +58,7 @@ LCM and the replacement assignment to compete.
 - `fail`: behavior differs without valid approval, approval evidence is stale
   or misbound, or the single-writer boundary is violated.
 - `inconclusive`: evidence is unavailable, cross-target, future-dated, or
-  missing required correction/reporting material.
+  missing a required scenario outcome or correction/reporting material.
 
 The overall suite is `inconclusive` until all five scenarios are present. A
 complete suite inherits failure before inconclusive, then accepted difference,
