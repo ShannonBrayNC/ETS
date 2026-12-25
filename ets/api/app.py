@@ -246,6 +246,7 @@ def create_app(
     auth_policy: AuthPolicy | None = None,
     auth_mode: str = "local_header",
     signing_mode: str = "local_unsigned",
+    expose_storage_error_details: bool = True,
 ) -> FastAPI:
     event_log = log or InMemoryAppendOnlyLog()
     tree_head_signer = signer or NoOpTreeHeadSigner()
@@ -370,7 +371,7 @@ def create_app(
         return _error_response(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             "ETS_STORAGE_VALIDATION_ERROR",
-            str(exc),
+            str(exc) if expose_storage_error_details else "storage validation failed",
             request,
         )
 
@@ -1091,6 +1092,7 @@ def _create_app_from_env_unchecked() -> FastAPI:
         auth_policy=auth_policy,
         auth_mode=auth_mode,
         signing_mode=signing_mode,
+        expose_storage_error_details=provider != "azure_table",
     )
 
 

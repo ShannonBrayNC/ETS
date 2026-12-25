@@ -42,6 +42,11 @@ The hosted Azure runtime also exposes
 a caller-supplied DER SubjectPublicKeyInfo RSA public key. The existing local
 Ed25519 verification route remains unchanged.
 
+When Azure Table storage validation fails during a request, the API returns
+HTTP 500 with code `ETS_STORAGE_VALIDATION_ERROR` and the message
+`storage validation failed`. If supplied, the request's `X-Correlation-ID`
+is returned as `error.correlation_id`.
+
 ## Required Configuration Sources
 
 Hosted deployments should source values from Azure App Configuration, Key Vault
