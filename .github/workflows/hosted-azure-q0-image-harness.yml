@@ -7,6 +7,7 @@ on:
       - ".github/workflows/hosted-azure-q0-image-harness.yml"
       - "docs/operations/HOST_AZ_Q0_IMAGE_PUBLICATION.md"
       - "Dockerfile"
+      - "Dockerfile.dockerignore"
       - "scripts/acr_oauth_docker_login.py"
       - "scripts/azure/grant-q0-acr-publisher-role.ps1"
       - "scripts/qualify_hosted_azure_live.py"
@@ -148,6 +149,9 @@ jobs:
           set -euo pipefail
           grep -q 'COPY scripts/qualify_hosted_azure_live.py ./scripts/qualify_hosted_azure_live.py' Dockerfile
           image="ets-q0-harness:${GITHUB_SHA}"
+          fixture=ets/.env.build-context-test
+          trap 'rm -f "$fixture"' EXIT
+          touch "$fixture"
           docker build --pull --tag "$image" .
           docker image inspect "$image" \
             --format '{{json .Config.Cmd}}' \
@@ -156,6 +160,7 @@ jobs:
 
           docker run --rm -i --entrypoint python "$image" - <<'PY'
           import json
+          from pathlib import Path
 
           from azure.identity import ClientAssertionCredential
           from ets.connectors.credentials.azure_managed_identity import (
@@ -163,6 +168,9 @@ jobs:
               AzureFederatedManagedIdentityCredentialProvider,
           )
 
+          assert not Path("/app/ets/.env.build-context-test").exists()
+          assert Path("/app/config/connectors/builtin/native.webhook.v1.json").is_file()
+          assert Path("/app/scripts/qualify_hosted_azure_live.py").is_file()
           assert ClientAssertionCredential is not None
           assert AzureFederatedManagedIdentityCredentialProfile is not None
           assert AzureFederatedManagedIdentityCredentialProvider is not None
