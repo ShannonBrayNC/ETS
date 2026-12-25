@@ -1,9 +1,11 @@
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from unittest.mock import Mock
 
 import pytest
 
+from ets.connectors.enterprise import approval_bound_executor
 from ets.connectors.enterprise.approval_bound_executor import (
     ApprovalBoundExecutor,
     ApprovalRecord,
@@ -181,6 +183,37 @@ def test_rejects_expired_approval(
 
     assert result.status is ExecutionStatus.REJECTED
     assert result.reason == "approval_expired"
+
+
+@pytest.mark.parametrize("conditional", [True, False])
+def test_rechecks_approval_expiry_before_write(
+    approval: ApprovalRecord,
+    execution_request: ExecutionRequest,
+    monkeypatch: pytest.MonkeyPatch,
+    conditional: bool,
+) -> None:
+    approval = replace(approval, allow_non_atomic_write=not conditional)
+    clock = Mock(wraps=datetime)
+    clock.now.side_effect = [
+        approval.expires_at - timedelta(seconds=1),
+        approval.expires_at,
+    ]
+    monkeypatch.setattr(approval_bound_executor, "datetime", clock)
+    target = Target(conditional=conditional)
+
+    result = ApprovalBoundExecutor(Store(approval)).execute(
+        execution_request,
+        caller=Principal("executor-1", PrincipalRole.EXECUTOR),
+        target=target,
+        reader=Reader(target),
+    )
+
+    assert result.status is ExecutionStatus.REJECTED
+    assert result.reason == "approval_expired"
+    assert result.before_sha256 == digest(BEFORE)
+    assert result.write_started is False
+    assert target.reads == 1
+    assert target.writes == 0
 
 
 @pytest.mark.parametrize(
