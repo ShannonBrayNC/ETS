@@ -17,3 +17,14 @@ Use Python 3.12 or newer.
 
 Core protocol code must stay independent of API, persistence, and UI runtime
 dependencies.
+
+Run the Explorer checks from the repository root with Node.js 22.12 or newer
+within the Node.js 22 series used by CI.
+
+```powershell
+npm ci
+npm run lint:explorer
+npm run test:explorer
+npm ci --prefix ets/explorer-ui
+npm run build --prefix ets/explorer-ui
+```
