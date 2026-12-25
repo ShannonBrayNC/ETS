@@ -35,7 +35,9 @@ ets-verify configuration-verdict .\verdict.json .\bundle.json `
 The command rehashes the verdict file and every artifact file from the bytes supplied to that
 invocation. It verifies event/leaf/proof/checkpoint binding and the existing Ed25519 or PS256 signed
 tree head against the external trust store. It refuses missing, additional, duplicate, oversized,
-or digest-mismatched artifact inputs. Exit code `0` means the bounded package integrity and
+or digest-mismatched artifact inputs. The CLI limits each input verdict, proof bundle, and
+artifact file to 4 MiB and applies the standard verifier JSON nesting and item limits to the
+verdict. Exit code `0` means the bounded package integrity and
 checkpoint trust checks passed; `1` means a verification check failed; `2` means input or
 configuration was malformed.
 

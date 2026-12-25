@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import hashlib
-import json
 from collections.abc import Mapping
 from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ets.core import EvidenceProofBundle
+from ets.verifier.input import parse_json_bytes
 from ets.verifier.service import (
     TreeHeadTrustStore,
     VerifierOutcome,
@@ -251,15 +251,7 @@ def verify_configuration_verdict_package(
 
 
 def _parse_verdict(raw: bytes) -> ConfigurationVerdictV1:
-    def reject_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-        result: dict[str, Any] = {}
-        for key, value in pairs:
-            if key in result:
-                raise ValueError("duplicate JSON object key")
-            result[key] = value
-        return result
-
-    payload = json.loads(raw.decode("utf-8", errors="strict"), object_pairs_hook=reject_duplicates)
+    payload = parse_json_bytes(raw)
     if isinstance(payload, dict):
         if isinstance(payload.get("uncertainties"), list):
             payload["uncertainties"] = tuple(payload["uncertainties"])

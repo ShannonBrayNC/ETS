@@ -29,12 +29,21 @@ def _constant(value: str) -> Any:
     raise ValueError("non-finite JSON number")
 
 
-def read_json(path: Path, max_bytes: int = MAX_JSON_BYTES) -> Any:
-    """Read at most limit+1 bytes; never trust a prior file-size check."""
+def read_limited_bytes(path: Path, max_bytes: int) -> bytes:
+    """Read at most limit+1 bytes without relying on a prior file-size check."""
     with path.open("rb") as stream:
         data = stream.read(max_bytes + 1)
     if len(data) > max_bytes:
-        raise InputLimitError("JSON input exceeds byte limit")
+        raise InputLimitError("input exceeds byte limit")
+    return data
+
+
+def read_json(path: Path, max_bytes: int = MAX_JSON_BYTES) -> Any:
+    return parse_json_bytes(read_limited_bytes(path, max_bytes))
+
+
+def parse_json_bytes(data: bytes) -> Any:
+    """Parse UTF-8 JSON with the verifier's structural limits."""
     text = data.decode("utf-8", errors="strict")
     # Bound nesting before recursive JSON parsing, ignoring quoted brackets.
     depth = 0
