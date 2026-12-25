@@ -37,6 +37,14 @@ The workflow:
 17. uploads only non-secret image evidence;
 18. logs Docker out from ACR before the final vulnerability decision.
 
+## Hosted image build context
+
+`Dockerfile.dockerignore` allows the default image to receive the package metadata
+and source, connector configuration, and live qualification client. It excludes
+the rest of the checkout and filters local environment files, virtual
+environments, Node dependencies, and Python bytecode from the copied trees.
+Update the allowlist if the default Dockerfile gains another local build input.
+
 ## ACR authentication boundary
 
 Q0A deliberately does **not** use `az acr login`. On ABAC-enabled registries, Microsoft documents that `az acr login` can require the registry-wide `Container Registry Contributor and Data Access Configuration Administrator` role, which includes registry create/update/delete and configuration authority. That is broader than an image publisher requires.
