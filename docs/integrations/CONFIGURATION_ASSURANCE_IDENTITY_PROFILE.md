@@ -17,7 +17,9 @@ for the investigator, context reader, autonomous read broker, executor, verifier
   autonomous read broker;
 - Enterprise MCP is represented as app-only instead of delegated interactive access;
 - the autonomous read broker lacks its own non-interactive identity and explicit
-  `platform_managed` or `byo_preview` registration mode; or
+  `platform_managed` or `byo_preview` registration mode;
+- the autonomous read broker reuses the principal or application identity of the investigator
+  or context reader; or
 - an identity is marked `qualified` without retained evidence references.
 
 The model deliberately accepts `unqualified` profiles so operators can review the intended access
