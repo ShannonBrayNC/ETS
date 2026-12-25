@@ -8,6 +8,8 @@ Use Python 3.12 or newer.
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
 
+The Python package source lives in the repository-root `ets/` directory.
+
 ## Checks
 
 ```powershell
