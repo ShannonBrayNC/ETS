@@ -179,3 +179,23 @@ def test_empty_receipt_reference_is_rejected() -> None:
             application_exporter_receipt_ref="",
             application_exporter_receipt_sha256="a" * 64,
         )
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("microsoft_ingestion_receipt", "application_exporter_receipt"),
+        ("microsoft_ingestion_receipt", "ets_custody_record"),
+        ("application_exporter_receipt", "ets_custody_record"),
+    ],
+)
+def test_delivery_roles_require_distinct_receipt_references(first: str, second: str) -> None:
+    with pytest.raises(ValidationError, match="distinct references"):
+        Agent365DeliveryObservationV1.model_validate(
+            {
+                f"{first}_ref": "ets://receipts/1",
+                f"{first}_sha256": "a" * 64,
+                f"{second}_ref": "ets://receipts/1",
+                f"{second}_sha256": "b" * 64,
+            }
+        )
