@@ -188,6 +188,13 @@ class ConfigurationAssuranceIdentityMatrixV1(StrictIdentityModel):
                 raise ValueError(f"executor principal must be separate from {role}")
             if principal.app_id == executor.app_id:
                 raise ValueError(f"executor application must be separate from {role}")
+
+        broker = by_role["read_broker"]
+        for principal in (by_role["investigator"], by_role["context_reader"]):
+            if principal.principal_object_id == broker.principal_object_id:
+                raise ValueError(f"read broker principal must be separate from {principal.role}")
+            if principal.app_id == broker.app_id:
+                raise ValueError(f"read broker application must be separate from {principal.role}")
         return self
 
 
