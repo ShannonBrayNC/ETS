@@ -1,4 +1,7 @@
 name: ETS Committed Snapshot Checks
+run-name: >-
+  ETS snapshots ${{ github.event.schedule || github.event_name }}
+  ${{ github.event_name == 'schedule' && vars.ETS_SNAPSHOT_HOURLY_PAUSED == 'true' && '(paused)' || '' }}
 
 on:
   schedule:
@@ -32,7 +35,8 @@ jobs:
             || github.event.schedule == '0 * * * *' && '["proof"]'
             || github.event.schedule == '15 * * * *' && '["storage"]'
             || github.event.schedule == '30 * * * *' && '["hosted"]'
-            || '["consumers"]') }}
+            || github.event.schedule == '45 * * * *' && '["consumers"]'
+            || '["unknown-schedule"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +45,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
       - name: Install test dependencies
         run: python -m pip install -e '.[dev]'
@@ -49,48 +55,75 @@ jobs:
         shell: bash
         env:
           SUITE: ${{ matrix.suite }}
+          CRON: ${{ github.event.schedule }}
         run: |
           set -euo pipefail
           case "$SUITE" in
             proof)
               tests=(tests/integration/test_api.py tests/unit/test_merkle.py
-                     tests/unit/test_verifier_service.py tests/unit/test_tree_head_signing_envelope.py)
+                     tests/unit/test_verifier_service.py tests/unit/test_tree_head_signing_envelope.py
+                     tests/unit/test_inclusion_proofs.py tests/unit/test_verifier_golden.py
+                     tests/unit/test_anchors.py)
               ;;
             storage)
               tests=(tests/unit/test_azure_table_event_store.py tests/unit/test_azure_table_sdk_backend.py
-                     tests/integration/test_api_security_persistence.py)
+                     tests/integration/test_api_security_persistence.py tests/unit/test_sqlite_event_store.py)
               ;;
             hosted)
               tests=(tests/integration/test_hosted_azure_env_composition.py
                      tests/test_hosted_evidence_create_capability.py
-                     tests/integration/test_api_route_authorization.py)
+                     tests/integration/test_api_route_authorization.py
+                     tests/integration/test_hosted_azure_adapter.py tests/unit/test_hosted_entra_audience.py)
               ;;
             consumers)
               tests=(tests/unit/test_sdk_contracts.py tests/test_gateway_core_relay_http.py
-                     tests/unit/test_microsoft_soak_readiness_checker.py)
+                     tests/unit/test_microsoft_soak_readiness_checker.py
+                     tests/test_gateway_core_relay.py tests/unit/test_sdk_remote_client.py)
               ;;
-            *) exit 2 ;;
+            *) echo "::error::Unknown snapshot schedule $CRON" >&2; exit 2 ;;
           esac
+          TESTED_SHA="$(git rev-parse HEAD)"
+          export TESTED_SHA
+          [[ "$TESTED_SHA" == "$GITHUB_SHA" ]] || { echo "::error::Checkout SHA mismatch"; exit 1; }
           report="test-results/$SUITE.xml"
-          python -m pytest -q -o junit_family=xunit1 --junitxml="$report" "${tests[@]}"
+          rm -f -- "$report"
+          status=0
+          python -m pytest -q -o junit_family=xunit1 --junitxml="$report" "${tests[@]}" || status=$?
+          if [[ ! -s "$report" ]]; then
+            echo "::error::Missing or empty $SUITE report"
+            if (( status != 0 )); then exit "$status"; fi
+            exit 1
+          fi
 
           # The xunit1 file attribute lets us verify each selected module actually ran.
-          python - "$report" "${tests[@]}" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          verified=0
+          python - "$report" "${tests[@]}" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY" || verified=$?
           import os
           import sys
           import xml.etree.ElementTree as ET
 
           cases = ET.parse(sys.argv[1]).findall(".//testcase")
+          expected = set(sys.argv[2:])
+          failed, errors, skipped = (
+              sum(c.find(tag) is not None for c in cases)
+              for tag in ("failure", "error", "skipped")
+          )
           passed = [c for c in cases if not any(
               c.find(tag) is not None for tag in ("skipped", "failure", "error")
           )]
-          missing = set(sys.argv[2:]) - {c.get("file") for c in passed}
-          if missing:
-              sys.exit("No passing tests in: " + ", ".join(sorted(missing)))
-          print(f"Snapshot {os.environ['SUITE']} on `{os.environ['GITHUB_SHA']}` "
-                f"({os.environ['GITHUB_EVENT_NAME']}, attempt {os.environ['GITHUB_RUN_ATTEMPT']}) "
-                f"passed {len(passed)} of {len(cases)} cases across {len(sys.argv) - 2} modules.")
+          missing = expected - {c.get("file") for c in passed}
+          env = os.environ
+          url = f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}/actions/runs/{env['GITHUB_RUN_ID']}"
+          print(f"Snapshot {env['SUITE']} on `{env['TESTED_SHA']}` "
+                f"({env['GITHUB_EVENT_NAME']} {env['CRON']}, "
+                f"[run {env['GITHUB_RUN_NUMBER']}]({url}), attempt {env['GITHUB_RUN_ATTEMPT']})")
+          print(f"\n{len(passed)} passed, {failed} failed, {errors} errors, {skipped} skipped "
+                f"of {len(cases)} cases. {len(expected - missing)}/{len(expected)} modules with passes.")
+          if not passed or missing or failed or errors:
+              sys.exit("Snapshot verification failed. Modules without passes: " + ", ".join(sorted(missing)))
           PY
+          if (( status != 0 )); then exit "$status"; fi
+          exit "$verified"
 
       - name: Retain test report
         if: always()
