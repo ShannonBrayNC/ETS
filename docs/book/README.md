@@ -2,7 +2,12 @@
 
 The book materials in this directory include an older manuscript plus the current Evidence Architecture synchronization delta.
 
-## Current reading order
+## Full editions
+
+- [Evidence Architecture: Lecture Edition](Lecture-Edition.pdf) (PDF, 648 pages, ISBN 9798171119003). Start with Lectures 6–9 for evidence review.
+- [Evidence Architecture Technical Manual](Technical-Manual.docx) (Word, September 2026 revised edition). Read with the [September 11 synchronization addendum](EVIDENCE_ARCHITECTURE_SYNC_2026-09-11.md), which updates the September 10 text.
+
+## Historical manuscript and corrections
 
 1. `ETS_Manuscript.md` — historical long-form manuscript.
 2. `EVIDENCE_ARCHITECTURE_SYNC_2026-09-11.md` — current architecture corrections and additions that govern where the older manuscript conflicts with later canonical research.
