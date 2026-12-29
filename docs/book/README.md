@@ -1,16 +1,23 @@
 # Evidence Architecture / ETS Book Materials
 
-The book materials in this directory include an older manuscript plus the current Evidence Architecture synchronization delta.
+For a first classroom exercise, begin with the Evidence Architecture readings below. The Physics of Evidence textbooks offer additional material on measurement and independent verification.
 
 ## Full editions
 
-- [Evidence Architecture: Lecture Edition](Lecture-Edition.pdf) (PDF, 648 pages, ISBN 9798171119003). Start with Lectures 6–9 for evidence review.
+- [Evidence Architecture: Lecture Edition](Lecture-Edition.pdf) (PDF, 648 pages, ISBN 9798171119003). Start with Lectures 6â€“9 for evidence review.
 - [Evidence Architecture Technical Manual](Technical-Manual.docx) (Word, September 2026 revised edition). Read with the [September 11 synchronization addendum](EVIDENCE_ARCHITECTURE_SYNC_2026-09-11.md), which updates the September 10 text.
+
+## The Physics of Evidence
+
+*Understanding Cyber-Physical Systems in a Generative AI World*, Shannon W. Bray, University Edition
+
+- [Student textbook](Physics-of-Evidence-Student.pdf) (PDF, 251 pages)
+- [Instructor textbook](Physics-of-Evidence-Instructor.pdf) (PDF, 282 pages)
 
 ## Historical manuscript and corrections
 
-1. `ETS_Manuscript.md` — historical long-form manuscript.
-2. `EVIDENCE_ARCHITECTURE_SYNC_2026-09-11.md` — current architecture corrections and additions that govern where the older manuscript conflicts with later canonical research.
+1. `ETS_Manuscript.md` â€” historical long-form manuscript.
+2. `EVIDENCE_ARCHITECTURE_SYNC_2026-09-11.md` â€” current architecture corrections and additions that govern where the older manuscript conflicts with later canonical research.
 
 ## Important epistemic correction
 
