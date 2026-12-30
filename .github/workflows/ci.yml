@@ -149,7 +149,18 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: ets/explorer-ui/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            ets/explorer-ui/package-lock.json
+
+      - name: Install Explorer lint tooling
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint Explorer
+        run: npm run lint:explorer
+
+      - name: Test Explorer
+        run: npm run test:explorer
 
       - name: Install dependencies
         working-directory: ets/explorer-ui
