@@ -11,6 +11,8 @@ Use the development extra for local API and test dependencies.
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
 
+The Python package source lives in the repository-root `ets/` directory.
+
 ## Checks
 
 ```powershell
