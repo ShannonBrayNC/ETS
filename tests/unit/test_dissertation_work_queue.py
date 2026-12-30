@@ -116,6 +116,8 @@ def test_completed_task_unlocks_promotion_without_automatic_execution() -> None:
     first = next(task for task in queue["tasks"] if task["id"] == "D1-001")
     first["status"] = "completed"
     first["completion_evidence"] = ["https://github.com/ShannonBrayNC/ETS/pull/example"]
+    second = next(task for task in queue["tasks"] if task["id"] == "D1-002")
+    second["status"] = "planned"
 
     payload = module.selection_payload(queue)
 
