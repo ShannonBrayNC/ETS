@@ -1,4 +1,5 @@
 
+import asyncio
 import base64
 import json
 from datetime import UTC, datetime
@@ -6,6 +7,7 @@ from datetime import UTC, datetime
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from fastapi.testclient import TestClient
+from httpx import ASGITransport, AsyncClient
 
 from ets import __version__
 from ets.api.app import create_app
@@ -459,6 +461,45 @@ def test_rc5_protocol_lab_endpoints_round_trip():
     assert verify_event_response.json()["valid"] is True
     assert verify_proof_response.json()["valid"] is True
     assert verify_compat_proof_response.json()["valid"] is True
+
+
+def test_artifact_routes_limit_streamed_json_before_parsing(monkeypatch):
+    artifact = make_artifact_registration()
+    registration = json.dumps(artifact).encode()
+    verification = json.dumps(
+        {"artifact_id": artifact["artifact_id"], "artifact_base64": artifact["artifact_base64"]}
+    ).encode()
+    monkeypatch.setattr("ets.api.app.MAX_ARTIFACT_BODY_BYTES", len(registration))
+    verification = verification.ljust(len(registration))
+
+    async def oversized_body(body: bytes):
+        yield body[:1]
+        yield body[1:]
+        yield b" "
+        raise AssertionError("the route continued reading after crossing the limit")
+
+    async def check_routes():
+        async with AsyncClient(
+            transport=ASGITransport(app=create_app()),
+            base_url="http://testserver",
+        ) as client:
+            registration_path = "/evidence/register"
+            verification_path = "/evidence/verify"
+            for path, body in (
+                (registration_path, registration),
+                (verification_path, verification),
+            ):
+                response = await client.post(path, content=oversized_body(body))
+                assert response.status_code == 413
+                assert response.json()["error"]["code"] == "ETS_REQUEST_TOO_LARGE"
+
+            assert (await client.get("/log/size")).json() == {"tree_size": 0}
+            assert (await client.post(registration_path, content=registration)).status_code == 201
+            response = await client.post(verification_path, content=verification)
+            assert response.status_code == 200
+            assert response.json()["valid"] is True
+
+    asyncio.run(check_routes())
 
 
 def test_artifact_registration_hashes_bytes_and_returns_receipt():
