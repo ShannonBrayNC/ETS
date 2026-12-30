@@ -1061,7 +1061,11 @@ def _create_app_from_env_unchecked() -> FastAPI:
         secret = os.getenv("ETS_AUTH_HS256_SECRET")
         if secret is None:
             raise RuntimeError("production auth requires ETS_AUTH_HS256_SECRET")
-        auth_policy = ProductionJWTAuthPolicy(secret, issuer=os.getenv("ETS_AUTH_ISSUER"))
+        auth_policy = ProductionJWTAuthPolicy(
+            secret,
+            issuer=os.getenv("ETS_AUTH_ISSUER"),
+            audience=os.getenv("ETS_AUTH_AUDIENCE"),
+        )
         auth_mode = "production_jwt"
     elif auth_mode == "production_jwks":
         jwks_json = os.getenv("ETS_AUTH_JWKS_JSON")

@@ -214,8 +214,10 @@ routes to matching events. Mismatches return `404` without leaking cross-tenant
 event details.
 
 When `ETS_AUTH_MODE=production_jwt`, `/api/v1/*` routes require an HS256 bearer
-token with an `exp` claim. Optional `tenant_id` and `workspace_id` claims become
-the effective request scope and must match any tenant/workspace headers.
+token with an `exp` claim. When `ETS_AUTH_AUDIENCE` is set, the token's `aud`
+claim must match that value or include it in an audience list. Optional
+`tenant_id` and `workspace_id` claims become the effective request scope and
+must match any tenant/workspace headers.
 
 When `ETS_AUTH_MODE=production_jwks`, `/api/v1/*` routes require an RS256 bearer
 token signed by a trusted JWKS key. Configure either `ETS_AUTH_JWKS_JSON` or
