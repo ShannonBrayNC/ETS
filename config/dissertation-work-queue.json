@@ -128,7 +128,7 @@
       "task_order": 2,
       "priority": 0,
       "title": "Reconcile conflicting formal and CI status records",
-      "status": "planned",
+      "status": "ready",
       "automation_eligible": true,
       "approval_required": false,
       "dependencies": ["D1-001"],
