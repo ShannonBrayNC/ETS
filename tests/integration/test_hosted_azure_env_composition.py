@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from ets.api import hosted_runtime
 from ets.api.auth import rsa_public_jwk
-from ets.core import EvidenceEvent, SignedTreeHead
+from ets.core import EvidenceEvent, SignedTreeHead, StorageValidationError
 from ets.core.azure_table_store import AzureTableEventStore
 from ets.core.signing import NoOpTreeHeadSigner
 from tests.unit.test_azure_table_event_store import FakeAzureTableBackend
@@ -114,6 +114,37 @@ def test_hosted_azure_profile_composes_ready_app(monkeypatch) -> None:
     assert ready.json()["signing"] == "azure_key_vault"
     assert readiness_calls == ["signer"]
     assert any(route.path == "/api/v1/verify/tree-head-signature" for route in app.routes)
+
+
+def test_hosted_azure_profile_sanitizes_storage_validation_response(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _hosted_env(monkeypatch)
+    store = AzureTableEventStore(FakeAzureTableBackend(), log_id="ets-hosted-pilot")
+    monkeypatch.setattr(hosted_runtime, "_create_azure_table_store", lambda log_id: store)
+    monkeypatch.setattr(
+        hosted_runtime,
+        "_create_azure_key_vault_signer",
+        lambda: (NoOpTreeHeadSigner(), lambda: None),
+    )
+    app = hosted_runtime.create_app_from_env()
+
+    def fail_storage() -> None:
+        raise StorageValidationError("internal storage diagnostic")
+
+    monkeypatch.setattr(store, "list_entries", fail_storage)
+    with TestClient(app) as client:
+        response = client.get("/ready", headers={"X-Correlation-ID": "storage-check"})
+
+    assert response.status_code == 500
+    assert response.json() == {
+        "error": {
+            "code": "ETS_STORAGE_VALIDATION_ERROR",
+            "message": "storage validation failed",
+            "correlation_id": "storage-check",
+        }
+    }
+    assert app.state.metrics["error_count"] == 1
 
 
 def test_hosted_ps256_verification_request_accepts_rsa_der_key_material() -> None:

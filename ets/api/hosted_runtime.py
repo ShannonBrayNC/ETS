@@ -92,6 +92,7 @@ def create_app_from_env() -> FastAPI:
         auth_policy=auth_policy,
         auth_mode=_AZURE_AUTH_MODE,
         signing_mode=_AZURE_SIGNING_MODE,
+        expose_storage_error_details=False,
     )
     _install_hosted_signature_verifier(app, auth_policy)
     _install_hosted_capability_guard(app, auth_policy)
