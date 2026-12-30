@@ -57,11 +57,28 @@ def test_semantic_validator_accepts_committed_queue() -> None:
 def test_selector_returns_exactly_one_highest_priority_ready_task() -> None:
     module = load_script()
     queue = load_queue()
+    first = next(task for task in queue["tasks"] if task["id"] == "D1-001")
+    first["status"] = "ready"
+    first["completion_evidence"] = []
 
     payload = module.selection_payload(queue)
 
     assert payload["result"] == "selected"
     assert payload["task"]["id"] == "D1-001"
+
+
+def test_frozen_candidate_has_pinned_and_consistent_ci_evidence() -> None:
+    task = next(task for task in load_queue()["tasks"] if task["id"] == "D1-001")
+    assert task["status"] == "completed"
+    inventory, summary = task["outputs"]
+    evidence = json.loads((ROOT / inventory).read_text(encoding="utf-8"))
+    text = (ROOT / summary).read_text(encoding="utf-8")
+    assert evidence["task"] == task["id"]
+    assert evidence["workflow"]["head_sha"] == evidence["commit"]
+    assert len(evidence["commit"]) == 40
+    assert evidence["commit"] in text
+    assert evidence["report"]["digest"] in text
+    assert {inventory, summary, evidence["workflow"]["job_url"]} <= set(task["completion_evidence"])
 
 
 def test_approval_gates_are_not_automation_eligible() -> None:

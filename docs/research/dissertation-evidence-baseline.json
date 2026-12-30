@@ -1,0 +1,80 @@
+{
+  "task": "D1-001",
+  "requirement": "D1-R1",
+  "scope": "Candidate source and observed CI environment only",
+  "observed_on": "2026-12-23",
+  "repository": "ShannonBrayNC/ETS",
+  "branch": "main",
+  "commit": "3d7bb0cc2a9d4d82966068210d73773e7586ce81",
+  "tree": "f3f6a5a96d2fa3b9ec57771bc95cb692b094de67",
+  "source_url": "https://github.com/ShannonBrayNC/ETS/tree/3d7bb0cc2a9d4d82966068210d73773e7586ce81",
+  "workflow": {
+    "path": ".github/workflows/ci.yml",
+    "definition": "https://github.com/ShannonBrayNC/ETS/blob/3d7bb0cc2a9d4d82966068210d73773e7586ce81/.github/workflows/ci.yml",
+    "event": "push",
+    "id": 44964502964,
+    "attempt": 1,
+    "url": "https://github.com/ShannonBrayNC/ETS/actions/runs/44964502964",
+    "head_sha": "3d7bb0cc2a9d4d82966068210d73773e7586ce81",
+    "job": "Python test, lint, and type check",
+    "job_id": 137030379826,
+    "job_url": "https://github.com/ShannonBrayNC/ETS/actions/runs/44964502964/job/137030379826",
+    "start_utc": "2026-11-22T00:00:48Z",
+    "end_utc": "2026-11-22T00:03:10Z",
+    "conclusion": "success"
+  },
+  "environment": {
+    "source_worktree_clean": "unknown",
+    "os": "Linux",
+    "architecture": "X64",
+    "runner_image": "ubuntu-26.04",
+    "image_version": "20261116.202.1",
+    "tools": {
+      "git": "2.56.1",
+      "python": "3.12.16",
+      "pytest": "9.2.0",
+      "pluggy": "1.7.0",
+      "ruff": "0.17.6",
+      "mypy": "1.20.2",
+      "ets": "0.1.0a1"
+    }
+  },
+  "observed": [
+    {
+      "command": "ruff check .",
+      "status": "passed"
+    },
+    {
+      "command": "mypy",
+      "status": "passed",
+      "source_files": 373
+    },
+    {
+      "command": "pytest --junitxml=test-results/pytest.xml",
+      "status": "passed_with_skips",
+      "passed": 3843,
+      "skipped": 12,
+      "warnings": 12,
+      "duration_seconds": 86.78
+    }
+  ],
+  "configuration": {
+    "source": "https://github.com/ShannonBrayNC/ETS/blob/3d7bb0cc2a9d4d82966068210d73773e7586ce81/pyproject.toml",
+    "dataset": "Repository test suite at the candidate commit",
+    "seed": "unknown",
+    "formal_model_bounds": "outside this inventory"
+  },
+  "report": {
+    "name": "pytest-results",
+    "artifact_id": 14731190696,
+    "url": "https://github.com/ShannonBrayNC/ETS/actions/runs/44964502964/artifacts/14731190696",
+    "bytes": 71431,
+    "digest": "sha256:ec63fdbed5412d59441b290ba55f85fbf48bfffc0aa11fbf5ce6d259ebb67ecf",
+    "expires_at": "2027-02-20T00:00:32Z",
+    "verification": "GitHub artifact metadata matched the upload log. No independent archive rehash."
+  },
+  "limitations": [
+    "Historical CI evidence only. Dependencies were installed from ranges. No byte-identical replay or continuing artifact availability is assumed.",
+    "Formal status reconciliation, live tenant execution, production readiness and academic approval remain outside this inventory."
+  ]
+}
