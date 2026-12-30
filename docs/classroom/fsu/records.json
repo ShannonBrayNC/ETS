@@ -1,0 +1,227 @@
+{
+  "public_key": "75ce8b4e3bb8a2205a5a87f40b4a8e9fc43fc8586d44cceb882b8ad7d7f0df3e",
+  "cases": {
+    "A": [
+      {
+        "event": {
+          "actor_id": null,
+          "content_hash": "9f76309eaf263e288999dc3b454c1407721d7e75f250ad915f4acc7b28c67601",
+          "content_hash_alg": "sha256",
+          "correlation_id": null,
+          "created_at_utc": "2026-10-06T09:00:00Z",
+          "event_id": "A1",
+          "event_type": "evidence.registered",
+          "evidence_id": "record-A1",
+          "external_refs": null,
+          "metadata": {
+            "action": "authorized",
+            "sequence": 1,
+            "exercise": "Orchard",
+            "run": "R17"
+          },
+          "redaction_profile": null,
+          "schema_version": "ets.event.v1",
+          "source_system": "Orchard simulator",
+          "subject_ref": "R17",
+          "tenant_id": "tenant_fixture",
+          "workspace_id": "workspace_verifier"
+        },
+        "receipt": "638bbbf644c347f9f55773dd45ac52fc19f82d1dc1ccdc01f169c577546accfc",
+        "signature": "3d9b8211a8e716298d5979bb2fad518efb324ca197121099aa48f3ab8831de65d06dd564f32b33804b9ff275b3c2b54218e12052d1e51878c048e60b9177230b"
+      },
+      {
+        "event": {
+          "actor_id": null,
+          "content_hash": "9f76309eaf263e288999dc3b454c1407721d7e75f250ad915f4acc7b28c67601",
+          "content_hash_alg": "sha256",
+          "correlation_id": null,
+          "created_at_utc": "2026-10-06T09:08:00Z",
+          "event_id": "A2",
+          "event_type": "evidence.registered",
+          "evidence_id": "record-A2",
+          "external_refs": null,
+          "metadata": {
+            "action": "submitted",
+            "sequence": 2,
+            "exercise": "Orchard",
+            "run": "R17"
+          },
+          "redaction_profile": null,
+          "schema_version": "ets.event.v1",
+          "source_system": "Orchard simulator",
+          "subject_ref": "R17",
+          "tenant_id": "tenant_fixture",
+          "workspace_id": "workspace_verifier"
+        },
+        "receipt": "1878ca888be5b9c8c6b63a7d38a1113f18a1927bb99b2eda5f317d86f9d38855",
+        "signature": "d76b703736592fd8227fd9024c98758753d9058d9331218c33c6d937200ba076998b69ce5319c1dac8ea0f526d652b98c311573200e1c10b450967e668a8c20c"
+      },
+      {
+        "event": {
+          "actor_id": null,
+          "content_hash": "9f76309eaf263e288999dc3b454c1407721d7e75f250ad915f4acc7b28c67601",
+          "content_hash_alg": "sha256",
+          "correlation_id": null,
+          "created_at_utc": "2026-10-06T09:12:00Z",
+          "event_id": "A3",
+          "event_type": "evidence.registered",
+          "evidence_id": "record-A3",
+          "external_refs": null,
+          "metadata": {
+            "action": "accepted",
+            "sequence": 3,
+            "exercise": "Orchard",
+            "run": "R17"
+          },
+          "redaction_profile": null,
+          "schema_version": "ets.event.v1",
+          "source_system": "Orchard simulator",
+          "subject_ref": "R17",
+          "tenant_id": "tenant_fixture",
+          "workspace_id": "workspace_verifier"
+        },
+        "receipt": "4e483245b3f70ad655ce2a048474c03d86465cc9086c5c59cfb279b861c16094",
+        "signature": "d45234e8ff073106230208d8fa84254f20ce2667ddc7a0278bf76620d1420a56d633f9bc300c725af1ed59818cac4c5fd54531c2caa4f06da6fd86fa385ccd0f"
+      }
+    ],
+    "B": [
+      {
+        "event": {
+          "actor_id": null,
+          "content_hash": "7b8386164fc496c0a332e395a4ef7e885feb6e68d9bdb1598c4d067b35274139",
+          "content_hash_alg": "sha256",
+          "correlation_id": null,
+          "created_at_utc": "2026-10-06T09:00:00Z",
+          "event_id": "B1",
+          "event_type": "evidence.registered",
+          "evidence_id": "record-B1",
+          "external_refs": null,
+          "metadata": {
+            "action": "authorized",
+            "sequence": 1,
+            "exercise": "Orchard",
+            "run": "R42"
+          },
+          "redaction_profile": null,
+          "schema_version": "ets.event.v1",
+          "source_system": "Orchard simulator",
+          "subject_ref": "R42",
+          "tenant_id": "tenant_fixture",
+          "workspace_id": "workspace_verifier"
+        },
+        "receipt": "2fc67944447f595b47c14f5a7ae26645006709dff5b9797413c4521226392360",
+        "signature": "5036331cd922b072a372e789a4874069d1e17ac09168f82fff8a40cbdc0c895d1a91170c4b427f2454096ee5a377c60bd1f213c9bd7cc8d506fd8812a773f30b"
+      },
+      {
+        "event": {
+          "actor_id": null,
+          "content_hash": "7b8386164fc496c0a332e395a4ef7e885feb6e68d9bdb1598c4d067b35274139",
+          "content_hash_alg": "sha256",
+          "correlation_id": null,
+          "created_at_utc": "2026-10-06T09:08:00Z",
+          "event_id": "B2",
+          "event_type": "evidence.registered",
+          "evidence_id": "record-B2",
+          "external_refs": null,
+          "metadata": {
+            "action": "submitted",
+            "sequence": 2,
+            "exercise": "Orchard",
+            "run": "R42"
+          },
+          "redaction_profile": null,
+          "schema_version": "ets.event.v1",
+          "source_system": "Orchard simulator",
+          "subject_ref": "R42",
+          "tenant_id": "tenant_fixture",
+          "workspace_id": "workspace_verifier"
+        },
+        "receipt": "eaac0c12c999af1d5dd5e94ce098873304d2f8c3012fdcec8dfaeb280743a084",
+        "signature": "91e6caf05cbf4e79e044f4e54fda18bea9976f202bf64bfb99cf4746e56ba132eeadc741abf722c543fe897049cc91fb7328cc98fb3611fe284ca6d1a39c880d"
+      },
+      {
+        "event": {
+          "actor_id": null,
+          "content_hash": "7b8386164fc496c0a332e395a4ef7e885feb6e68d9bdb1598c4d067b35274139",
+          "content_hash_alg": "sha256",
+          "correlation_id": null,
+          "created_at_utc": "2026-10-06T09:12:00Z",
+          "event_id": "B3",
+          "event_type": "evidence.registered",
+          "evidence_id": "record-B3",
+          "external_refs": null,
+          "metadata": {
+            "action": "accepted",
+            "sequence": 3,
+            "exercise": "Orchard",
+            "run": "R42"
+          },
+          "redaction_profile": null,
+          "schema_version": "ets.event.v1",
+          "source_system": "Orchard simulator",
+          "subject_ref": "R42",
+          "tenant_id": "tenant_fixture",
+          "workspace_id": "workspace_verifier"
+        },
+        "receipt": "35c5e47777d9ebed1c90a782140a54c55ad01650a931fd39a8142a6ea9231fb0",
+        "signature": "543bd06b2f55dab4ad7e886c50f38c1954d328aa4357ae1cbac69644dfc08984ff143910ff95d6679c85049d4ea9d1216c18c1c0ee968ae296422237a7891100"
+      }
+    ],
+    "C": [
+      {
+        "event": {
+          "actor_id": null,
+          "content_hash": "c806391215cc5a1861f0bbbd018a51e30eb3bad3f8cbee33035e98f7d6aeb97d",
+          "content_hash_alg": "sha256",
+          "correlation_id": null,
+          "created_at_utc": "2026-10-06T09:00:00Z",
+          "event_id": "C1",
+          "event_type": "evidence.registered",
+          "evidence_id": "record-C1",
+          "external_refs": null,
+          "metadata": {
+            "action": "authorized",
+            "sequence": 1,
+            "exercise": "Orchard",
+            "run": "R68"
+          },
+          "redaction_profile": null,
+          "schema_version": "ets.event.v1",
+          "source_system": "Orchard simulator",
+          "subject_ref": "R68",
+          "tenant_id": "tenant_fixture",
+          "workspace_id": "workspace_verifier"
+        },
+        "receipt": "d048d8e5d135c90f9c3c80e267f62fe3ef70e8e88a0dd30481963b7d8aeea69d",
+        "signature": "e3e3c16201b77fadcf3061e180076488b7cc3ec668b8dc551d2edf7fcae5e5a56f047be7464098b53c3fe942d0bdd8a60a87167577642272e60a2567f31b430c"
+      },
+      {
+        "event": {
+          "actor_id": null,
+          "content_hash": "c806391215cc5a1861f0bbbd018a51e30eb3bad3f8cbee33035e98f7d6aeb97d",
+          "content_hash_alg": "sha256",
+          "correlation_id": null,
+          "created_at_utc": "2026-10-06T09:08:00Z",
+          "event_id": "C2",
+          "event_type": "evidence.registered",
+          "evidence_id": "record-C2",
+          "external_refs": null,
+          "metadata": {
+            "action": "submitted",
+            "sequence": 2,
+            "exercise": "Orchard",
+            "run": "R68"
+          },
+          "redaction_profile": null,
+          "schema_version": "ets.event.v1",
+          "source_system": "Orchard simulator",
+          "subject_ref": "R68",
+          "tenant_id": "tenant_fixture",
+          "workspace_id": "workspace_verifier"
+        },
+        "receipt": "3b50c5c951b26b61238634f3425c698650bb2124067a6dceff71565bdffc10f5",
+        "signature": "92f104901cff49b4f163ce07c8f9c4ef2173190bf390d208eb741df197e792a5ee3cd170a59b81ae12be7c9e78b46c43fd5f95ccf29eb31cdb7d1027c5e5c00b"
+      }
+    ]
+  }
+}
