@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -22,6 +22,7 @@ AssessmentReason = Literal[
     "never_observed",
     "missed_or_dead_checker",
     "stale_checker",
+    "run_exceeded_timeout",
     "process_failed",
     "structured_output_missing",
     "observation_binding_mismatch",
@@ -196,7 +197,7 @@ class Dsc3RunObservationV1(StrictDscModel):
 
     @model_validator(mode="after")
     def validate_run_interval(self) -> Dsc3RunObservationV1:
-        if self.completed_at_utc < self.started_at_utc:
+        if self.completed_at_utc.astimezone(UTC) < self.started_at_utc.astimezone(UTC):
             raise ValueError("completed_at_utc cannot precede started_at_utc")
         return self
 
@@ -221,9 +222,10 @@ def assess_dsc3_read_test(
     """Evaluate both process and structured output, preserving checker failure as unknown."""
 
     _require_aware(evaluated_at_utc, "evaluated_at_utc")
+    evaluated_at = evaluated_at_utc.astimezone(UTC)
     if last_successful_completed_at_utc is not None:
         _require_aware(last_successful_completed_at_utc, "last_successful_completed_at_utc")
-        if last_successful_completed_at_utc > evaluated_at_utc:
+        if last_successful_completed_at_utc.astimezone(UTC) > evaluated_at:
             raise ValueError("last successful completion cannot be in the future")
 
     if observation is None:
@@ -240,10 +242,12 @@ def assess_dsc3_read_test(
             last_successful_completed_at_utc=last_successful_completed_at_utc,
         )
 
-    if observation.completed_at_utc > evaluated_at_utc:
+    completed_at = observation.completed_at_utc.astimezone(UTC)
+    if completed_at > evaluated_at:
         raise ValueError("observation completion cannot be in the future")
-    age_seconds = int((evaluated_at_utc - observation.completed_at_utc).total_seconds())
-    if age_seconds > profile.scheduler.freshness_threshold_seconds:
+    age = (evaluated_at - completed_at).total_seconds()
+    age_seconds = int(age)
+    if age > profile.scheduler.freshness_threshold_seconds:
         return _assessment(
             profile,
             verdict="unknown",
@@ -288,6 +292,17 @@ def assess_dsc3_read_test(
             profile,
             verdict="unknown",
             reason="structured_output_missing",
+            observation=observation,
+            evaluated_at_utc=evaluated_at_utc,
+            last_successful_completed_at_utc=last_successful_completed_at_utc,
+            observation_age_seconds=age_seconds,
+        )
+    run_duration = (completed_at - observation.started_at_utc.astimezone(UTC)).total_seconds()
+    if run_duration > profile.scheduler.timeout_seconds:
+        return _assessment(
+            profile,
+            verdict="unknown",
+            reason="run_exceeded_timeout",
             observation=observation,
             evaluated_at_utc=evaluated_at_utc,
             last_successful_completed_at_utc=last_successful_completed_at_utc,
