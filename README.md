@@ -16,11 +16,19 @@ exploration. It is not a production trust service yet: storage is in-memory by
 default, local tree heads are unsigned, authentication is header-scoped only,
 and raw evidence bytes are outside the ETS storage boundary.
 
+## Try ETS Desktop Developer
+
+[Get ETS Desktop Developer free from the Microsoft Store](https://apps.microsoft.com/detail/9p838w8xcmdh?hl=en-US&gl=US), published by EchoMedia AI LLC, for Windows 11 x64 with Microsoft Edge WebView2 Runtime.
+
+Start with the guided synthetic example. Verify without a trusted key, explicitly select the sample public key and verify at the supplied checkpoint, then try the tampered bundle. Read the [three-outcome source-code demonstration](https://www.echomedia.ai/blog/three-ets-verification-outcomes) and [evaluation guide](https://www.echomedia.ai/ets-evaluation).
+
+The Store developer edition is a technical alpha, not a production trust service. Checkpoint verification does not establish real-world truth, completeness, current log continuity or legal compliance. The linked demonstration exercised public source code, not the installed Store binary. Please use synthetic data for public feedback; never share credentials, private keys or customer evidence.
+
 ## Go-to-market plan
 
 [Desktop Developer Edition readiness and SDK plan](docs/commercial/DESKTOP_DEVELOPER_EDITION_READINESS.md)
-extends the verifier strategy with a proposed offline developer workbench, bundled
-verifier and exportable SDK kit; it is not a Store-qualified release.
+records the design and readiness gates for an offline developer workbench, bundled
+verifier and exportable SDK kit. The planning document is not itself Store release qualification evidence.
 
 The [ETS go-to-market plan](docs/commercial/GO_TO_MARKET_PLAN.md) records the
 agreed distribution strategy: a free Microsoft Store verifier, paid hosted
@@ -214,8 +222,10 @@ routes to matching events. Mismatches return `404` without leaking cross-tenant
 event details.
 
 When `ETS_AUTH_MODE=production_jwt`, `/api/v1/*` routes require an HS256 bearer
-token with an `exp` claim. Optional `tenant_id` and `workspace_id` claims become
-the effective request scope and must match any tenant/workspace headers.
+token with an `exp` claim. When `ETS_AUTH_AUDIENCE` is set, the token's `aud`
+claim must match that value or include it in an audience list. Optional
+`tenant_id` and `workspace_id` claims become the effective request scope and
+must match any tenant/workspace headers.
 
 When `ETS_AUTH_MODE=production_jwks`, `/api/v1/*` routes require an RS256 bearer
 token signed by a trusted JWKS key. Configure either `ETS_AUTH_JWKS_JSON` or

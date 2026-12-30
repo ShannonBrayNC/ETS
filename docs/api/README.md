@@ -44,6 +44,10 @@ Clients provide artifact bytes as base64 JSON. ETS computes the SHA-256 content
 hash, stores reference metadata, appends an `EvidenceEvent`, and returns a proof
 receipt. Metadata changes do not affect the artifact hash; byte changes do.
 
+Registration and verification accept up to 16 MiB of JSON per request,
+including the base64 text and all other fields. Larger bodies return HTTP 413
+with error code ETS_REQUEST_TOO_LARGE.
+
 ## Sprint Compatibility Routes
 
 The API also exposes compatibility routes for the early trust-ledger sprints:

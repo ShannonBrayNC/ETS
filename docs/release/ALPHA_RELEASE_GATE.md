@@ -21,7 +21,11 @@ The alpha release is blocked unless every required gate below passes.
 | `docs/reports/CERTIFICATE_CLAIM_SAFETY.md` | Yes |
 | `docs/demo/election-rc-walkthrough.md` | Yes |
 | `docs/ip` | Yes |
-| `scripts/verify-ets-release-readiness.ps1` | Yes |\n| `docs/sdk/RELEASE.md` | Yes |\n| `docs/sdk/RELEASE_MATRIX.json` | Yes |\n| `.github/workflows/sdk-release-candidate.yml` | Yes |\n| `.github/workflows/sdk-publish.yml` | Yes |
+| `scripts/verify-ets-release-readiness.ps1` | Yes |
+| `docs/sdk/RELEASE.md` | Yes |
+| `docs/sdk/RELEASE_MATRIX.json` | Yes |
+| `.github/workflows/sdk-release-candidate.yml` | Yes |
+| `.github/workflows/sdk-publish.yml` | Yes |
 
 ## Required Validation Commands
 
@@ -30,7 +34,8 @@ The alpha release is blocked unless every required gate below passes.
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m mypy
 .\.venv\Scripts\python.exe -m pytest
-.\.venv\Scripts\ets-verify.exe --version\npython scripts/verify_sdk_release_matrix.py
+.\.venv\Scripts\ets-verify.exe --version
+python scripts/verify_sdk_release_matrix.py
 ```
 
 ## Alpha Boundary

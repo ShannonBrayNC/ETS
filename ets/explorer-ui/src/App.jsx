@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 
 import { electionDemo } from './electionDemo.js'
+import { requestJson } from './requestJson.js'
 
 const DEFAULT_API = import.meta.env.VITE_ETS_API_BASE_URL ?? 'http://localhost:8000'
 
@@ -32,7 +33,6 @@ export default function App() {
   const [workspace, setWorkspace] = useState('workspace_alpha')
   const [bearerToken, setBearerToken] = useState('')
   const [apiKey, setApiKey] = useState('')
-  const [health, setHealth] = useState(null)
   const [ready, setReady] = useState(null)
   const [tree, setTree] = useState(null)
   const [events, setEvents] = useState([])
@@ -43,7 +43,6 @@ export default function App() {
   const [artifactId, setArtifactId] = useState('artifact_explorer_demo')
   const [artifactFile, setArtifactFile] = useState(null)
   const [artifactReceipt, setArtifactReceipt] = useState(null)
-  const [artifactRecord, setArtifactRecord] = useState(null)
   const [artifactProof, setArtifactProof] = useState(null)
   const [artifactVerification, setArtifactVerification] = useState(null)
   const [simulateTamper, setSimulateTamper] = useState(false)
@@ -73,9 +72,8 @@ export default function App() {
   }
 
   async function checkStatus() {
-    const healthData = await requestJson(`${apiBase}/health`)
+    await requestJson(`${apiBase}/health`)
     const readyData = await requestJson(`${apiBase}/ready`)
-    setHealth(healthData)
     setReady(readyData)
   }
 
@@ -159,10 +157,9 @@ export default function App() {
     })
     setArtifactReceipt(data)
     setArtifactVerification(null)
-    const record = await requestJson(`${apiBase}/evidence/${encodeURIComponent(artifactId)}`, {
+    await requestJson(`${apiBase}/evidence/${encodeURIComponent(artifactId)}`, {
       headers: authHeaders,
     })
-    setArtifactRecord(record)
     const bundle = await requestJson(`${apiBase}/evidence/${encodeURIComponent(artifactId)}/proof`, {
       headers: authHeaders,
     })
@@ -421,16 +418,6 @@ function JsonPanel({ title, data, downloadName }) {
 
 function Step({ number, title, text, action, onClick, disabled }) {
   return <article className="step"><span>{number}</span><h3>{title}</h3><p>{text}</p><button disabled={disabled} onClick={onClick}>{action}</button></article>
-}
-
-async function requestJson(url, options) {
-  const res = await fetch(url, options)
-  const text = await res.text()
-  const data = text ? JSON.parse(text) : null
-  if (!res.ok) {
-    throw new Error(data?.error?.message ?? `Request failed: ${res.status}`)
-  }
-  return data
 }
 
 function copyText(text) {

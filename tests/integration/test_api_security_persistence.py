@@ -141,6 +141,33 @@ def test_production_jwt_auth_requires_bearer_token_and_enforces_claim_scope() ->
     assert mismatch.status_code == 401
 
 
+@pytest.mark.parametrize("auth_mode", ["production_jwt", "production"])
+def test_production_jwt_from_env_enforces_configured_audience(monkeypatch, auth_mode) -> None:
+    secret = "s" * 32
+    monkeypatch.setenv("ETS_AUTH_MODE", auth_mode)
+    monkeypatch.setenv("ETS_AUTH_HS256_SECRET", secret)
+    monkeypatch.setenv("ETS_AUTH_AUDIENCE", "ets-api")
+    client = TestClient(create_app_from_env())
+    claims = {
+        "sub": "alice",
+        "roles": ["evidence_producer"],
+        "tenant_id": "tenant_a",
+        "workspace_id": "workspace_a",
+        "exp": 4_102_444_800,
+    }
+
+    for audience_claim, expected_status in (
+        ({"aud": "ets-api"}, 200),
+        ({"aud": ["another-api", "ets-api"]}, 200),
+        ({"aud": "another-api"}, 401),
+        ({"aud": ["another-api"]}, 401),
+        ({}, 401),
+    ):
+        token = make_hs256_token({**claims, **audience_claim}, secret)
+        response = client.get("/api/v1/events", headers={"Authorization": f"Bearer {token}"})
+        assert response.status_code == expected_status, audience_claim
+
+
 def test_production_jwks_auth_verifies_rs256_token_and_enforces_audience() -> None:
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     jwks = {"keys": [rsa_public_jwk(private_key.public_key(), kid="auth-key-1")]}

@@ -1,0 +1,15 @@
+# Keep the default image context aligned with the inputs copied by Dockerfile.
+**
+!pyproject.toml
+!README.md
+!ets/
+!config/connectors/
+!scripts/qualify_hosted_azure_live.py
+
+# Exclude local credentials and generated dependency or interpreter files.
+**/.env
+**/.env.*
+**/.venv
+**/node_modules
+**/__pycache__
+**/*.pyc

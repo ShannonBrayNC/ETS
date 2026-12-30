@@ -23,14 +23,16 @@ resource as a proof of concept that must not be used in production.
 `assess_dsc3_read_test` evaluates process exit and the normalized structured resource results as
 separate evidence. A zero process exit without structured output is `unknown`; a nonzero process
 exit is `unknown` even if partial structured output reports drift. Only a fresh, successful process
-with internally consistent structured results can produce `compliant` or `drift`.
+that completes within the configured timeout and returns internally consistent structured results
+can produce `compliant` or `drift`. A successful result from an invocation that exceeded the
+timeout is `unknown` with reason `run_exceeded_timeout`.
 Each observation is bound to the profile ID and reviewed desired-configuration digest, and its
 resource set must exactly match the pinned profile; a mismatch is `unknown`.
 
 When no invocation is available, a retained prior success produces `missed_or_dead_checker`. When
 the latest completed invocation exceeds the profile's freshness threshold it produces
-`stale_checker`. Both are `unknown`, not compliant. The assessment retains the prior success time
-or observation age so downstream evidence can state why the checker is unknown.
+`stale_checker`. Both are `unknown`. The timeout and freshness checks use the full elapsed time.
+The assessment retains the prior success time or reports observation age in whole seconds.
 
 ## Reproduction
 

@@ -236,10 +236,8 @@ def test_repaired_verdict_cannot_hide_authorization_or_uncertainty() -> None:
         ConfigurationVerdictV1.model_validate(payload)
 
 
-def test_configuration_verdict_cli_verifies_all_exported_files(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    verdict_bytes, bundle, artifacts, trust_store = _package()
+def _cli_arguments(tmp_path: Path, verdict_bytes: bytes) -> list[str]:
+    _, bundle, artifacts, trust_store = _package()
     verdict_path = tmp_path / "verdict.json"
     bundle_path = tmp_path / "bundle.json"
     trust_path = tmp_path / "trust.json"
@@ -260,7 +258,41 @@ def test_configuration_verdict_cli_verifies_all_exported_files(
         path.write_bytes(raw)
         arguments.extend(("--artifact", f"{artifact_id}={path}"))
 
-    assert main(arguments) == 0
+    return arguments
+
+
+def test_configuration_verdict_cli_verifies_all_exported_files(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    verdict_bytes, _, _, _ = _package()
+
+    assert main(_cli_arguments(tmp_path, verdict_bytes)) == 0
     output = json.loads(capsys.readouterr().out)
     assert output["valid"] is True
     assert output["claim_boundary"].startswith("bounded_configuration_package_integrity")
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b" " * (4 * 1024 * 1024 + 1),
+        b"[" * 4096 + b"]" * 4096,
+    ],
+    ids=["oversized", "deeply-nested"],
+)
+def test_configuration_verdict_cli_bounds_verdict_input(
+    payload: bytes,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    arguments = _cli_arguments(tmp_path, payload)
+
+    def reject_unbounded_read(path: Path) -> bytes:
+        pytest.fail(f"unexpected unbounded read of {path.name}")
+
+    if payload.startswith(b" "):
+        monkeypatch.setattr(Path, "read_bytes", reject_unbounded_read)
+
+    assert main(arguments) == 2
+    assert json.loads(capsys.readouterr().out)["reason_code"] == "input_limit"

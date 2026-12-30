@@ -34,7 +34,7 @@ from ets.verifier import (
     verify_inclusion,
 )
 from ets.verifier.configuration import verify_configuration_verdict_package
-from ets.verifier.input import InputLimitError, read_json
+from ets.verifier.input import InputLimitError, read_json, read_limited_bytes
 from ets.verifier.service import (
     TreeHeadTrustStore,
     VerificationTransportError,
@@ -460,9 +460,7 @@ def _configuration_verdict(
     trust_store_path: Path,
     expected_log_id: str,
 ) -> int:
-    verdict_bytes = verdict_path.read_bytes()
-    if len(verdict_bytes) > MAX_OFFLINE_BUNDLE_BYTES:
-        raise InputLimitError("configuration verdict exceeds byte limit")
+    verdict_bytes = read_limited_bytes(verdict_path, MAX_OFFLINE_BUNDLE_BYTES)
     bundle = EvidenceProofBundle.model_validate_json(
         json.dumps(_read_json_limited(bundle_path, MAX_OFFLINE_BUNDLE_BYTES))
     )
@@ -471,12 +469,9 @@ def _configuration_verdict(
         artifact_id, separator, raw_path = argument.partition("=")
         if not separator or not artifact_id or not raw_path or artifact_id in artifact_payloads:
             raise ValueError("--artifact must be a unique ARTIFACT_ID=PATH value")
-        path = Path(raw_path)
-        with path.open("rb") as stream:
-            raw = stream.read(MAX_OFFLINE_BUNDLE_BYTES + 1)
-        if len(raw) > MAX_OFFLINE_BUNDLE_BYTES:
-            raise InputLimitError("configuration artifact exceeds byte limit")
-        artifact_payloads[artifact_id] = raw
+        artifact_payloads[artifact_id] = read_limited_bytes(
+            Path(raw_path), MAX_OFFLINE_BUNDLE_BYTES
+        )
     result = verify_configuration_verdict_package(
         verdict_bytes=verdict_bytes,
         proof_bundle=bundle,

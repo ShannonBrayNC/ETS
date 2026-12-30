@@ -119,6 +119,19 @@ def test_autonomous_broker_requires_separate_registration_metadata() -> None:
         ConfigurationAssuranceIdentityMatrixV1.model_validate(payload)
 
 
+@pytest.mark.parametrize("operator_index", [0, 1], ids=["investigator", "context_reader"])
+@pytest.mark.parametrize("field", ["principal_object_id", "app_id"])
+def test_autonomous_broker_cannot_reuse_an_operator_identity(
+    operator_index: int, field: str
+) -> None:
+    payload = _matrix()
+    principals = _mutable_principals(payload)
+    principals[2][field] = principals[operator_index][field]
+
+    with pytest.raises(ValidationError, match="read broker .* must be separate from"):
+        ConfigurationAssuranceIdentityMatrixV1.model_validate(payload)
+
+
 def test_qualification_claim_requires_retained_evidence() -> None:
     payload = deepcopy(_matrix())
     principals = _mutable_principals(payload)

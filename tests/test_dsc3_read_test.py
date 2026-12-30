@@ -63,6 +63,7 @@ def _observation(
     exit_code: int = 0,
     include_structured: bool = True,
     completed_at: datetime = NOW - timedelta(seconds=30),
+    duration: timedelta = timedelta(seconds=5),
 ) -> Dsc3RunObservationV1:
     result = None
     if include_structured:
@@ -80,7 +81,7 @@ def _observation(
         {
             "profile_id": "dsc3-host-control-001",
             "desired_configuration_sha256": SHA,
-            "started_at_utc": completed_at - timedelta(seconds=5),
+            "started_at_utc": completed_at - duration,
             "completed_at_utc": completed_at,
             "process_exit_code": exit_code,
             "structured_result": result,
@@ -200,15 +201,43 @@ def test_observation_requires_complete_profile_resource_set() -> None:
     assert assessment.reason == "observation_binding_mismatch"
 
 
-def test_stale_success_becomes_unknown() -> None:
+@pytest.mark.parametrize(
+    ("age", "verdict", "reason"),
+    [
+        (timedelta(seconds=1200), "compliant", "structured_test_compliant"),
+        (timedelta(seconds=1200, microseconds=1), "unknown", "stale_checker"),
+        (timedelta(seconds=1201), "unknown", "stale_checker"),
+    ],
+)
+def test_success_freshness_boundary(age: timedelta, verdict: str, reason: str) -> None:
     profile = Dsc3ReadTestProfileV1.model_validate(_profile())
-    observation = _observation(completed_at=NOW - timedelta(seconds=1201))
+    observation = _observation(completed_at=NOW - age)
 
     assessment = assess_dsc3_read_test(profile, observation, evaluated_at_utc=NOW)
 
-    assert assessment.verdict == "unknown"
-    assert assessment.reason == "stale_checker"
-    assert assessment.observation_age_seconds == 1201
+    assert assessment.verdict == verdict
+    assert assessment.reason == reason
+    assert assessment.observation_age_seconds == int(age.total_seconds())
+
+
+@pytest.mark.parametrize(
+    ("duration", "desired", "verdict", "reason"),
+    [
+        (timedelta(seconds=120), True, "compliant", "structured_test_compliant"),
+        (timedelta(seconds=120, microseconds=1), True, "unknown", "run_exceeded_timeout"),
+        (timedelta(seconds=120, microseconds=1), False, "unknown", "run_exceeded_timeout"),
+    ],
+)
+def test_success_timeout_boundary(
+    duration: timedelta, desired: bool, verdict: str, reason: str
+) -> None:
+    profile = Dsc3ReadTestProfileV1.model_validate(_profile())
+    observation = _observation(duration=duration, desired=desired)
+
+    assessment = assess_dsc3_read_test(profile, observation, evaluated_at_utc=NOW)
+
+    assert assessment.verdict == verdict
+    assert assessment.reason == reason
 
 
 def test_missed_checker_is_unknown_and_retains_last_success() -> None:

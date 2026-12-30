@@ -151,7 +151,7 @@ class Agent365IdentifierSetV1(StrictTelemetryModel):
 
 
 class Agent365DeliveryObservationV1(StrictTelemetryModel):
-    """Independent delivery evidence; neither receipt implies the other."""
+    """Separate evidence of ingestion, export, and ETS custody."""
 
     microsoft_ingestion_receipt_ref: str | None = Field(
         default=None,
@@ -182,7 +182,7 @@ class Agent365DeliveryObservationV1(StrictTelemetryModel):
     )
 
     @model_validator(mode="after")
-    def require_complete_receipt_pairs(self) -> Agent365DeliveryObservationV1:
+    def validate_receipts(self) -> Agent365DeliveryObservationV1:
         pairs = (
             (self.microsoft_ingestion_receipt_ref, self.microsoft_ingestion_receipt_sha256),
             (self.application_exporter_receipt_ref, self.application_exporter_receipt_sha256),
@@ -190,6 +190,9 @@ class Agent365DeliveryObservationV1(StrictTelemetryModel):
         )
         if any((reference is None) != (digest is None) for reference, digest in pairs):
             raise ValueError("each delivery receipt requires both a reference and SHA-256")
+        references = [reference for reference, _ in pairs if reference is not None]
+        if len(references) != len(set(references)):
+            raise ValueError("delivery receipts must use distinct references")
         return self
 
 

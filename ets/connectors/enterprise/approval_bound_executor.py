@@ -204,6 +204,15 @@ class ApprovalBoundExecutor:
                 before_sha256=before_digest,
             )
 
+        if (now or datetime.now(UTC)) >= approval.expires_at:
+            return _result(
+                request,
+                ExecutionStatus.REJECTED,
+                "approval_expired",
+                approval_version=approval.version,
+                before_sha256=before_digest,
+            )
+
         try:
             if conditional:
                 receipt = target.conditional_write(
