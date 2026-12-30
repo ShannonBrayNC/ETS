@@ -18,9 +18,10 @@ identifiers may be linked by retained evidence but cannot be substituted for one
 2. an application exporter receipt;
 3. an ETS evidence-custody record.
 
-Each receipt requires a durable reference and SHA-256 commitment. Exporter success does not imply
-Microsoft ingestion, and Microsoft ingestion does not imply ETS custody. The assessment reports
-each proposition separately and marks delivery complete only when all three are present.
+Each receipt requires its own durable reference and a SHA-256 commitment. Reusing a reference
+across receipt roles fails validation, even when the supplied commitments differ. Exporter success
+does not imply Microsoft ingestion, and Microsoft ingestion does not imply ETS custody. The
+assessment reports each proposition separately and marks delivery complete only when all three are present.
 
 ## Privacy and dual custody
 
