@@ -33,3 +33,10 @@ npm run test:explorer
 npm ci --prefix ets/explorer-ui
 npm run build --prefix ets/explorer-ui
 ```
+
+## Dependency Updates
+
+Dependabot checks the root Python package and the Console and Explorer npm
+packages weekly. Review update pull requests through the usual CI and review
+process. Use the repository's Dependabot version update logs to confirm updates
+are running after the configuration reaches the default branch.
