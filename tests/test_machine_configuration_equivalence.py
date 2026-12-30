@@ -91,6 +91,7 @@ def _observation(
         "errors": "error",
         "reporting": "reported",
     }
+    observed_outcome = outcome or default_outcomes[scenario]
     payload = {
         "profile_id": PROFILE_ID,
         "control_id": CONTROL_ID,
@@ -102,9 +103,9 @@ def _observation(
             LEGACY_WRITER if runtime == "legacy_lcm" else REPLACEMENT_WRITER
         ),
         "other_active_writer_identities": (),
-        "outcome": outcome or default_outcomes[scenario],
+        "outcome": observed_outcome,
         "state_sha256": state_sha256,
-        "error_code": "DSC_RESOURCE_FAILED" if scenario == "errors" else None,
+        "error_code": "DSC_RESOURCE_FAILED" if observed_outcome == "error" else None,
         "report_sha256": "b" * 64 if scenario == "reporting" else None,
         "guest_telemetry_sha256": "c" * 64 if scenario == "correction" else None,
         "evidence_sha256": evidence_sha256
@@ -344,6 +345,27 @@ def test_complete_five_scenario_suite_passes() -> None:
     assert result.classification == "pass"
     assert result.missing_scenarios == ()
     assert len(result.scenario_results) == 5
+
+
+@pytest.mark.parametrize("scenario", MANDATORY_SCENARIOS)
+@pytest.mark.parametrize("both_runtimes", [False, True])
+def test_missing_required_behavior_is_inconclusive(
+    scenario: str,
+    both_runtimes: bool,
+) -> None:
+    case = EquivalenceCaseV1(
+        legacy=_observation("legacy_lcm", scenario, outcome="compliant" if both_runtimes else None),
+        replacement=_observation("machine_configuration", scenario, outcome="compliant"),
+    )
+    cases = tuple(case if name == scenario else _case(name) for name in MANDATORY_SCENARIOS)
+
+    result = classify_equivalence_suite(_profile(), cases, evaluated_at_utc=NOW)
+
+    assert result.classification == "inconclusive"
+    observation_result = next(item for item in result.scenario_results if item.scenario == scenario)
+    assert observation_result.classification == "inconclusive"
+    assert observation_result.reason == "required_scenario_outcome_missing"
+    assert result.missing_scenarios == ()
 
 
 def test_missing_scenario_makes_suite_inconclusive() -> None:

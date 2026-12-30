@@ -32,6 +32,14 @@ MANDATORY_SCENARIOS: tuple[ScenarioName, ...] = (
     "reporting",
 )
 
+_REQUIRED_SCENARIO_OUTCOMES: dict[ScenarioName, str] = {
+    "initial_application": "applied",
+    "recurring_drift": "drift_detected",
+    "correction": "corrected",
+    "errors": "error",
+    "reporting": "reported",
+}
+
 ArtifactRole = Literal[
     "legacy_source",
     "original_mof",
@@ -295,6 +303,9 @@ def classify_equivalence_case(
         observation.report_sha256 is None for observation in observations
     ):
         return _result(scenario, "inconclusive", "report_evidence_missing")
+    required_outcome = _REQUIRED_SCENARIO_OUTCOMES[scenario]
+    if any(observation.outcome != required_outcome for observation in observations):
+        return _result(scenario, "inconclusive", "required_scenario_outcome_missing")
 
     legacy_semantics = _semantic_result(case.legacy)
     replacement_semantics = _semantic_result(case.replacement)
