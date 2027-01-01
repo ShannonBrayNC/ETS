@@ -47,6 +47,73 @@ record = ledger.record(event)
 assert ledger.verify_record(record, ledger.public_key_hex)
 ```
 
+## Observable agent loops (opt in)
+
+Use `observe(ledger, adapter, **fields)` at the native runtime callback boundary.
+It binds the witness, workload and SHA-256 of the authenticated
+`RuntimeAdapterIdentity` to a `LoopEvent` (event v2). Supply only allowlisted
+metadata, opaque IDs and precomputed digests of permitted content. Never pass
+provider envelopes, prompts, outputs, arguments, retrieved text or private reasoning.
+Do not request, process or digest hidden reasoning. Use only policy-approved
+identifiers in reference fields. Avoid logging rejected payloads.
+
+The existing `AIWitnessEvent` (event v1), record v1/v2 signing, encrypted queue
+and ETS projection remain available. Readers need the new event parser before
+producers opt in. Record versions select signing formats independently of
+event versions. Legacy and mixed sessions remain verifiable but unassessed.
+
+| Observation | Link and evidence |
+| --- | --- |
+| Start | Exactly one session start at sequence zero. Keep the same workload, witness and signing key throughout. |
+| Request | Record the requested model, input digests and an `Invocation` with a SHA-256 logical invocation ID and one-based attempt. A first attempt may reference a preceding response or action result. |
+| Retrieval | Reference the open request by `parent_event_id` and supply retrieval digests. |
+| Response | Reference that request and repeat its invocation digest and attempt. Record the observed identity. Success requires output digests and declares proposed tool ID digests. Error, timeout and cancellation carry no synthetic output. |
+| Retry | Use the same invocation digest, increment attempt by one and reference the preceding error or timeout. |
+| Tool | Reference the declaring response, propose a unique call digest and specify `requires_approval`. Bind the tool version, argument digest, scopes and policy across subsequent observations. |
+| Review and result | Reference the proposal directly for human decisions, allowed/denied tool calls and action results. Approval must precede authorization where required. Denial closes the proposal. Close modified proposals as denied and propose the revised action separately. Allowed tools require an executed or failed result. Execution requires a result digest. |
+| End | Supply an `ObservationSummary` with source counts of attempts, retrievals, proposals and human decisions. Use independent source counters when available. Mark gaps as `gap`, or use `unknown` and observed counts when coverage cannot be established. Only `observed` with matching counts can qualify. |
+
+Every model observation declares `revision_source` as `provider`, `runtime`,
+`configuration` or `unavailable`. Only the last permits an absent revision.
+Do not substitute an alias or a configured revision for a provider observation.
+An observed change in provider, model, known revision or known deployment
+within an attempt requires a response `transition` of `alias_resolution`,
+`fallback` or `version_change`. A newly disclosed revision alone does not
+establish a change. Retry and follow-up changes are tracked along explicit
+parent links, without inferring causality from adjacent or concurrent calls.
+
+```python
+from ets.ai_witness import assess_loop
+
+report = assess_loop(
+    records, trusted_public_key_hex,
+    trusted_adapters=enrolled_adapter_digests,
+    require_approval=True,
+)
+if report.execution == "complete" and report.fully_versioned:
+    print("Observed loop reconciled with reported revisions")
+else:
+    print(report.execution, report.issues,
+          report.unavailable_revisions, report.configured_revisions)
+```
+
+The verifier independently selects a trusted key and optionally a set of
+canonical adapter identity hashes. Without an allowlist it checks no adapter
+enrollment. Without the approval override it follows each signed proposal.
+The callback trusts the caller's authenticated adapter declaration. It does
+not authenticate transport or infer model calls from Agent 365 spans.
+
+`invalid` indicates failed integrity or an empty chain. A valid signed prefix,
+unmatched operation, scope violation or coverage discrepancy is `incomplete`.
+A failed operation can be fully observed. `complete` covers only the supplied
+events and source declarations. It cannot detect omitted activity absent from
+both, prove provider honesty, or show that all applications are instrumented.
+`fully_versioned` additionally requires provider or runtime revision evidence
+on every request and response. Sequence lists use zero-based event positions.
+
+See [the executable callback examples](../../tests/unit/test_ai_witness_loop.py)
+for signed sessions, adverse cases and encrypted replay.
+
 ## Physical appliance pilot API
 
 The physical pilot profile adds machine-assurance and durable-operation contracts without changing the base Witness event format.

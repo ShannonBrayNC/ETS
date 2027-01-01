@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal, Self
 
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -116,8 +116,8 @@ class HumanOversight(StrictModel):
     policy_ref: str | None = Field(default=None, max_length=512)
 
 
-class AIWitnessEvent(StrictModel):
-    schema_version: Literal["ets.ai-witness.event.v1"] = "ets.ai-witness.event.v1"
+class _WitnessFields(StrictModel):
+    schema_version: str
     witness_id: str = Field(min_length=1, max_length=128)
     session_id: str = Field(min_length=1, max_length=64)
     event_id: str = Field(min_length=1, max_length=64)
@@ -168,14 +168,12 @@ class AIWitnessEvent(StrictModel):
         return value
 
     @model_validator(mode="after")
-    def validate_kind_specific_context(self) -> AIWitnessEvent:
+    def validate_kind_specific_context(self) -> Self:
         if self.kind in {WitnessEventKind.MODEL_REQUEST, WitnessEventKind.MODEL_RESPONSE}:
             if self.model is None:
                 raise ValueError("model_request/model_response require model identity")
         if self.kind is WitnessEventKind.MODEL_REQUEST and not self.input_digests:
             raise ValueError("model_request requires at least one input digest")
-        if self.kind is WitnessEventKind.MODEL_RESPONSE and not self.output_digests:
-            raise ValueError("model_response requires at least one output digest")
         if self.kind is WitnessEventKind.RETRIEVAL and not self.retrieval_digests:
             raise ValueError("retrieval requires at least one retrieval digest")
         if self.kind is WitnessEventKind.TOOL_CALL and self.tool is None:
@@ -185,12 +183,133 @@ class AIWitnessEvent(StrictModel):
         return self
 
 
+class AIWitnessEvent(_WitnessFields):
+    schema_version: Literal["ets.ai-witness.event.v1"] = "ets.ai-witness.event.v1"
+
+    @model_validator(mode="after")
+    def require_response_digest(self) -> AIWitnessEvent:
+        if self.kind is WitnessEventKind.MODEL_RESPONSE and not self.output_digests:
+            raise ValueError("model_response requires at least one output digest")
+        return self
+
+
+SHA256Hex = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
+class Invocation(StrictModel):
+    """One side of an inference attempt. The response identifies the observed model."""
+
+    invocation_id_digest: SHA256Hex
+    attempt: int = Field(ge=1, le=1_000_000)
+    revision_source: Literal["provider", "runtime", "configuration", "unavailable"]
+    outcome: Literal["success", "error", "timeout", "cancelled"] | None = None
+    transition: Literal["alias_resolution", "fallback", "version_change"] | None = None
+    tool_call_ids: tuple[SHA256Hex, ...] = Field(default=(), max_length=64)
+
+    @model_validator(mode="after")
+    def check_response(self) -> Invocation:
+        if self.tool_call_ids and self.outcome != "success":
+            raise ValueError("only successful responses may propose tools")
+        if len(set(self.tool_call_ids)) != len(self.tool_call_ids):
+            raise ValueError("duplicate tool call digest")
+        if self.transition and self.outcome is None:
+            raise ValueError("model transition belongs on the response")
+        return self
+
+
+class ObservationSummary(StrictModel):
+    """Adapter declaration from independent source counters at session close."""
+
+    coverage: Literal["observed", "gap", "unknown"]
+    attempts: int = Field(ge=0)
+    retrievals: int = Field(ge=0)
+    tools: int = Field(ge=0)
+    decisions: int = Field(ge=0)
+
+
+class LoopEvent(_WitnessFields):
+    """Versioned observation. Parent references are session-local event IDs."""
+
+    schema_version: Literal["ets.ai-witness.event.v2"] = "ets.ai-witness.event.v2"
+    adapter_digest: SHA256Hex
+    parent_event_id: str | None = Field(default=None, min_length=1, max_length=64)
+    invocation: Invocation | None = None
+    requires_approval: bool | None = None
+    summary: ObservationSummary | None = None
+
+    @model_validator(mode="after")
+    def check_loop_context(self) -> LoopEvent:
+        kind = self.kind
+        request = kind is WitnessEventKind.MODEL_REQUEST
+        response = kind is WitnessEventKind.MODEL_RESPONSE
+        boundary = kind in (WitnessEventKind.SESSION_START, WitnessEventKind.SESSION_END)
+        if boundary and self.parent_event_id is not None:
+            raise ValueError("session boundaries cannot have a parent")
+        if not boundary and not request and not self.parent_event_id:
+            raise ValueError("loop event requires a parent")
+        if (self.summary is not None) != (kind is WitnessEventKind.SESSION_END):
+            raise ValueError("only session_end requires a summary")
+        if (self.invocation is not None) != (request or response):
+            raise ValueError("invocation required exclusively on model events")
+        if self.invocation is not None:
+            if (self.invocation.outcome is not None) != response:
+                raise ValueError("response requires an outcome, request forbids it")
+            if (
+                self.model is None
+                or not self.model.provider.strip()
+                or not self.model.model.strip()
+            ):
+                raise ValueError("provider and model must be nonblank")
+            revision = self.model.revision
+            if revision is not None and revision.strip().lower() in {
+                "",
+                "unknown",
+                "latest",
+                "unavailable",
+                "n/a",
+                "unspecified",
+            }:
+                raise ValueError("use unavailable instead of a revision placeholder")
+            if (revision is None) != (self.invocation.revision_source == "unavailable"):
+                raise ValueError("revision and source disagree")
+        elif self.model is not None:
+            raise ValueError("model identity requires invocation context")
+        if not request and (
+            self.input_digests or self.parameters or self.system_instruction_digest
+        ):
+            raise ValueError("request fields on non-request")
+        if bool(self.output_digests) != bool(
+            self.invocation and self.invocation.outcome == "success"
+        ):
+            raise ValueError("only successful responses require output digests")
+        if self.retrieval_digests and kind is not WitnessEventKind.RETRIEVAL:
+            raise ValueError("retrieval requires a separate observation")
+        if (self.human_oversight is not None) != (kind is WitnessEventKind.HUMAN_DECISION):
+            raise ValueError("oversight belongs on human_decision")
+        action = kind is WitnessEventKind.ACTION_RESULT
+        if (self.tool is not None) != (action or kind is WitnessEventKind.TOOL_CALL):
+            raise ValueError("tool context required on tool_call and action_result only")
+        proposal = self.tool is not None and self.tool.disposition is ToolDisposition.PROPOSED
+        if (self.requires_approval is not None) != proposal:
+            raise ValueError("proposal must explicitly declare approval policy")
+        if self.tool:
+            terminal = self.tool.disposition in (ToolDisposition.EXECUTED, ToolDisposition.FAILED)
+            if terminal != action or (not action and self.tool.result_digest is not None):
+                raise ValueError("execution and results belong on action_result")
+            if self.tool.disposition is ToolDisposition.EXECUTED and not self.tool.result_digest:
+                raise ValueError("executed action requires a result digest")
+        return self
+
+
+WitnessEvent = AIWitnessEvent | LoopEvent
+
+
 class SignedWitnessRecord(StrictModel):
     schema_version: Literal[
         "ets.ai-witness.record.v1",
         "ets.ai-witness.record.v2",
     ] = "ets.ai-witness.record.v1"
-    event: AIWitnessEvent
+    event: WitnessEvent
     previous_record_digest: str | None = Field(default=None, min_length=64, max_length=64)
     record_digest: str = Field(min_length=64, max_length=64)
     signing_algorithm: SigningAlgorithm = SigningAlgorithm.ED25519

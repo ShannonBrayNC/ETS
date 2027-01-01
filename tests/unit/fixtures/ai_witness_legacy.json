@@ -1,0 +1,98 @@
+[
+  [
+    "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+    {
+      "schema_version": "ets.ai-witness.record.v1",
+      "event": {
+        "schema_version": "ets.ai-witness.event.v1",
+        "witness_id": "ets-aiw:test",
+        "session_id": "s1",
+        "event_id": "e0",
+        "sequence": 0,
+        "kind": "model_request",
+        "workload_ref": "svc:demo",
+        "occurred_at": "2026-08-21T06:00:00Z",
+        "observed_at": "2026-08-21T06:00:00Z",
+        "clock_quality": "unknown",
+        "trace_id": null,
+        "span_id": null,
+        "model": {
+          "provider": "openai",
+          "model": "gpt-test",
+          "revision": null,
+          "deployment_ref": null
+        },
+        "parameters": null,
+        "system_instruction_digest": null,
+        "input_digests": [
+          {
+            "algorithm": "sha256",
+            "digest": "d6051e73b4e9a50e6a735ffba9494dd514acb71df325045501b0cbc8d206e20f",
+            "byte_length": 13,
+            "media_type": null,
+            "source_ref": null
+          }
+        ],
+        "retrieval_digests": [],
+        "output_digests": [],
+        "tool": null,
+        "human_oversight": null,
+        "policy_refs": [],
+        "content_capture": "digest_only"
+      },
+      "previous_record_digest": null,
+      "record_digest": "ad824246040b735f0e9f891f71e758a06be8dddbaea43f04c7fa64ebbceeb5c9",
+      "signing_algorithm": "ed25519",
+      "signing_key_id": "legacy",
+      "signature_hex": "0e330a3ed1d59b57f6a846c01546b9243442b946377c1ebb0837bdae8dcb96cc26e6f270ef2ff3f331dbf15dc128e8289692cd55ad38e31d56a337f1992be808"
+    }
+  ],
+  [
+    "04d65a93977caa3d1b081852ff57a79e465f1660577304baead505dd3a48589cf350185e895372df6221ea3a137557e473fddb6755f05bd507c3c533fce9c91285",
+    {
+      "schema_version": "ets.ai-witness.record.v2",
+      "event": {
+        "schema_version": "ets.ai-witness.event.v1",
+        "witness_id": "ets-aiw:test",
+        "session_id": "s1",
+        "event_id": "e0",
+        "sequence": 0,
+        "kind": "model_request",
+        "workload_ref": "svc:demo",
+        "occurred_at": "2026-08-21T06:00:00Z",
+        "observed_at": "2026-08-21T06:00:00Z",
+        "clock_quality": "unknown",
+        "trace_id": null,
+        "span_id": null,
+        "model": {
+          "provider": "openai",
+          "model": "gpt-test",
+          "revision": null,
+          "deployment_ref": null
+        },
+        "parameters": null,
+        "system_instruction_digest": null,
+        "input_digests": [
+          {
+            "algorithm": "sha256",
+            "digest": "d6051e73b4e9a50e6a735ffba9494dd514acb71df325045501b0cbc8d206e20f",
+            "byte_length": 13,
+            "media_type": null,
+            "source_ref": null
+          }
+        ],
+        "retrieval_digests": [],
+        "output_digests": [],
+        "tool": null,
+        "human_oversight": null,
+        "policy_refs": [],
+        "content_capture": "digest_only"
+      },
+      "previous_record_digest": null,
+      "record_digest": "8d564c2f366130b7ee4891f278ba3895ef64d6ae50ae23ef5c63133017e16335",
+      "signing_algorithm": "ecdsa-p256-sha256",
+      "signing_key_id": "provider",
+      "signature_hex": "30450221009214d97ff72130e23cdc15cfa3e4c3bd137479f98c4b91252ad97eb1048a667b0220024bf5aab213eb95d2f21648bae319f8e303fc38ebaedfa9451f19305114d0cc"
+    }
+  ]
+]

@@ -8,8 +8,10 @@ from typing import Literal
 
 from ets.ai_witness.models import (
     AIWitnessEvent,
+    LoopEvent,
     SignedWitnessRecord,
     SigningAlgorithm,
+    WitnessEvent,
 )
 from ets.ai_witness.signing import (
     SignerError,
@@ -96,8 +98,11 @@ class AIWitnessLedger:
             raise WitnessValidationError("signer public key must be hexadecimal") from exc
         return hashlib.sha256(public_key_bytes).hexdigest()
 
-    def record(self, event: AIWitnessEvent) -> SignedWitnessRecord:
-        event = AIWitnessEvent.model_validate(event.model_dump())
+    def record(self, event: WitnessEvent) -> SignedWitnessRecord:
+        if isinstance(event, LoopEvent):
+            event = LoopEvent.model_validate(event.model_dump())
+        else:
+            event = AIWitnessEvent.model_validate(event.model_dump())
         if len(canonicalize(event.model_dump(mode="json"))) > _MAX_EVENT_BYTES:
             raise WitnessValidationError("AI Witness event exceeds 48 KiB canonical size")
         if event.witness_id != self.witness_id:
@@ -231,7 +236,7 @@ class AIWitnessLedger:
 
     @staticmethod
     def _record_payload(
-        event: AIWitnessEvent,
+        event: WitnessEvent,
         previous_digest: str | None,
         signing_key_id: str,
         record_schema_version: RecordSchemaVersion,
